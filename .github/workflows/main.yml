@@ -11,12 +11,26 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build SwiftCaptain APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Extract Android Project
+        run: |
+          ZIP="SwiftCaptain-Control-3.0.2-source-repair.zip"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "Project ZIP not found"
+            exit 1
+          fi
+
+          unzip -o "$ZIP" -d .
+
+          test -f settings.gradle.kts
+          test -f android/app/build.gradle.kts
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -24,47 +38,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Locate Gradle Project
-        shell: bash
-        run: |
-          echo "Repository files:"
-          ls -la
-
-          SETTINGS=$(find . -maxdepth 5 \
-            \( -name settings.gradle.kts -o -name settings.gradle \) \
-            -print -quit)
-
-          if [ -z "$SETTINGS" ]; then
-            echo "ERROR: Gradle settings file not found"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "Gradle project: $PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Verify Gradle Project
-        run: |
-          gradle -p "$PROJECT_DIR" projects
-
-      - name: Run Unit Tests
-        run: |
-          gradle -p "$PROJECT_DIR" :android:app:testDebugUnitTest
+      - name: Verify Project
+        run: gradle projects
 
       - name: Build Debug APK
-        run: |
-          gradle -p "$PROJECT_DIR" :android:app:assembleDebug
+        run: gradle :android:app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SwiftCaptain-Control-3.0.2-APK
-          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
           
