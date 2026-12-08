@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -25,57 +25,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
-      - name: Extract Android source
-        shell: bash
-        run: |
-          mkdir -p _build_source
-
-          ZIP_FILE=$(find . -maxdepth 1 -type f \
-            -iname 'SwiftCaptain-Control-3.0.7.1-windowmanager-fix.zip' \
-            | head -n 1)
-
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: Version 3.0.7.1 source ZIP not found"
-            exit 1
-          fi
-
-          echo "Extracting $ZIP_FILE"
-          unzip -q "$ZIP_FILE" -d _build_source
-
-      - name: Locate Android project
-        id: project
-        shell: bash
-        run: |
-          PROJECT_FILE=$(find _build_source -type f \
-            \( -name settings.gradle.kts -o -name settings.gradle \) \
-            | head -n 1)
-
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: Gradle settings file not found"
-            find _build_source -maxdepth 5 -type f | head -100
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "Found project: $PROJECT_DIR"
+      - name: Grant execute permission
+        run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: |
-          gradle -p "${{ steps.project.outputs.dir }}" \
-            :android:app:assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SwiftCaptain-3.0.7.1-APK
-          path: |
-            _build_source/**/outputs/apk/debug/*.apk
+          name: SwiftCaptain-3.0.8-debug-APK
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
           
