@@ -1,9 +1,10 @@
 
-name: SwiftCaptain-Control 3.0.2 Build
+name: SwiftCaptain-Control 3.0.3 Build
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,25 +12,32 @@ permissions:
 
 jobs:
   build:
-    name: Build SwiftCaptain APK
+    name: Build and Test Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Extract Android Project
+      - name: Extract Project ZIP
+        shell: bash
         run: |
-          ZIP="SwiftCaptain-Control-3.0.2-source-repair.zip"
+          ZIP="SwiftCaptain-Control-3.0.3-ui-fix-source.zip"
 
           if [ ! -f "$ZIP" ]; then
-            echo "Project ZIP not found"
+            echo "ERROR: Project ZIP not found"
+            ls -la
             exit 1
           fi
 
-          unzip -o "$ZIP" -d .
+          mkdir -p extracted
+          unzip -q "$ZIP" -d extracted
 
+          cp -a extracted/. .
+
+          echo "Checking project files..."
           test -f settings.gradle.kts
+          test -f build.gradle.kts
           test -f android/app/build.gradle.kts
 
       - name: Set up JDK 17
@@ -43,8 +51,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Verify Project
+      - name: Verify Gradle Project
         run: gradle projects
+
+      - name: Run Unit Tests
+        run: gradle :android:app:testDebugUnitTest
 
       - name: Build Debug APK
         run: gradle :android:app:assembleDebug
@@ -52,8 +63,17 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SwiftCaptain-Control-3.0.2-APK
+          name: SwiftCaptain-Control-3.0.3-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwiftCaptain-Test-Reports
+          path: android/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
           
