@@ -25,17 +25,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Extract Android project
+        run: |
+          mkdir -p source
+          unzip -o SwiftCaptain-Control-3.0.8-safe-actions-source.zip -d source
+          echo "Project files:"
+          find source -maxdepth 4 -type f | head -100
+
       - name: Locate Gradle Wrapper
         id: gradle
         run: |
-          WRAPPER=$(find . -type f -name gradlew | head -n 1)
+          WRAPPER=$(find source -type f -name gradlew | head -n 1)
           if [ -z "$WRAPPER" ]; then
-            echo "ERROR: gradlew not found in repository"
-            find . -maxdepth 3 -type f | head -n 100
+            echo "ERROR: No gradlew found inside ZIP"
             exit 1
           fi
+          DIR=$(dirname "$WRAPPER")
           chmod +x "$WRAPPER"
-          echo "dir=$(dirname "$WRAPPER")" >> "$GITHUB_OUTPUT"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build Debug APK
         working-directory: ${{ steps.gradle.outputs.dir }}
@@ -45,7 +52,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SwiftCaptain-debug-APK
-          path: '**/build/outputs/apk/debug/*.apk'
+          path: source/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-          
