@@ -24,26 +24,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Locate Android project
-        id: project
-        run: |
-          WRAPPER=$(find . -type f -name gradlew -print -quit)
-          if [ -z "$WRAPPER" ]; then
-            echo "Gradle wrapper not found in uploaded project."
-            exit 1
-          fi
-          echo "dir=$(dirname "$WRAPPER")" >> "$GITHUB_OUTPUT"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Build debug APK
-        working-directory: ${{ steps.project.outputs.dir }}
+      - name: Extract SwiftCaptain source
         run: |
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
+          unzip -o SwiftCaptain-3.0.1-source.zip -d .
+          test -f SwiftCaptain3/build.gradle.kts
+          test -f SwiftCaptain3/android/app/build.gradle.kts
+
+      - name: Build APK
+        run: |
+          gradle -p SwiftCaptain3 assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SwiftCaptain-debug-APK
-          path: '**/build/outputs/apk/debug/*.apk'
+          name: SwiftCaptain-3.0.1-debug-APK
+          path: SwiftCaptain3/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           
